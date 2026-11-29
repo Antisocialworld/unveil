@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "slug": "unveil",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "updates": { "enabled": false },
+    "plugins": []
+  }
+}

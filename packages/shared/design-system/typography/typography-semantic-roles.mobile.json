@@ -1,0 +1,82 @@
+{
+  "note": "Mobile version of typography-semantic-roles.json. The original is web-only (h1 to h5) and is kept unchanged.",
+  "roles": {
+    "displayLarge": {
+      "accessibilityRole": "header",
+      "use": "The single main page title. One per page, for SEO and screen reader page structure."
+    },
+    "displayMedium": {
+      "accessibilityRole": "header",
+      "use": "Alternate h1 size for a shorter hero context."
+    },
+    "displaySmall": {
+      "accessibilityRole": "header",
+      "use": "Alternate h1 size for a compact hero context."
+    },
+    "headlineLarge": {
+      "accessibilityRole": "header",
+      "use": "Major section heading."
+    },
+    "headlineMedium": {
+      "accessibilityRole": "header",
+      "use": "Major section heading, smaller."
+    },
+    "headlineSmall": {
+      "accessibilityRole": "header",
+      "use": "Major section heading, smallest."
+    },
+    "titleLarge": {
+      "accessibilityRole": "header",
+      "use": "Subsection heading."
+    },
+    "titleLargeReduced": {
+      "accessibilityRole": "header",
+      "use": "Subsection heading, compact."
+    },
+    "titleMedium": {
+      "accessibilityRole": "header",
+      "use": "Card or block heading."
+    },
+    "titleMediumIncreased": {
+      "accessibilityRole": "header",
+      "use": "Card or block heading, larger."
+    },
+    "titleSmall": {
+      "accessibilityRole": "header",
+      "use": "Minor heading, list group label."
+    },
+    "bodyLarge": {
+      "accessibilityRole": "text",
+      "use": "Primary paragraph text."
+    },
+    "bodyMedium": {
+      "accessibilityRole": "text",
+      "use": "Secondary paragraph text."
+    },
+    "bodySmall": {
+      "accessibilityRole": "text",
+      "use": "Fine print, captions."
+    },
+    "labelLarge": {
+      "accessibilityRole": "none (text inside a control; the control carries the role)",
+      "use": "Text inside buttons and form controls. Not a heading."
+    },
+    "labelMedium": {
+      "accessibilityRole": "none (text inside a control; the control carries the role)",
+      "use": "Text inside buttons and form controls. Not a heading."
+    },
+    "labelSmall": {
+      "accessibilityRole": "none (text inside a control; the control carries the role)",
+      "use": "Text inside buttons and form controls. Not a heading."
+    }
+  },
+  "rules": [
+    "One screen title per screen. Give it accessibilityRole=\"header\" and move screen-reader focus to it when the screen opens (AccessibilityInfo.setAccessibilityFocus).",
+    "React Native has no heading levels. Do not pick a style by size to fake a level; pick the style that fits the visual hierarchy.",
+    "A control's accessibilityLabel is for icon-only controls. For a control with visible text, the label must be that visible text (or start with it), never different text.",
+    "Never convey meaning by font weight or style alone (for example bold meaning required). Add text or an icon.",
+    "Respect the phone's text-size setting up to each style's maxFontSizeMultiplier in typography.ts. Layouts must not clip at the cap.",
+    "Set the app locale to English (Nigeria) so screen readers use the right pronunciation.",
+    "Display Large (62px) is for a splash or a single hero line only. Not for screen titles."
+  ]
+}

@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String           @id @default(uuid())
+  email         String           @unique
+  passwordHash  String
+  ageGatePassed Boolean
+  avatarId      String?
+  market        String?
+  categories    String[]
+  onboardedAt   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  sessions      Session[]
+  passwordResets PasswordReset[]
+}
+
+model Session {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenPrefix String   @unique
+  tokenHash  String
+  deviceType String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int       @default(0)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  @@index([userId])
+}
+
+model SecurityLog {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  shortenedIp String
+  route       String
+  method      String
+  status      Int
+  requestId   String
+  deviceType  String
+  expiresAt   DateTime
+
+  @@index([createdAt])
+}
+
+// Fixed-window counters. A later cleanup job removes rows older than one window.
+model RateLimit {
+  key         String
+  windowStart DateTime
+  count       Int
+
+  @@unique([key, windowStart])
+}
