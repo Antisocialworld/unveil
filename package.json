@@ -11,7 +11,15 @@
     "lint:strings": "node scripts/lint-strings.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build": "npm run lint && npm run lint:strings && npm run typecheck"
+    "build": "npm run lint && npm run lint:strings && npm run typecheck",
+    "setup": "node scripts/setup-env.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "db:generate": "npm run prisma:generate --workspace @unveil/web",
+    "db:migrate": "npm run prisma:migrate:dev --workspace @unveil/web",
+    "db:studio": "npm run prisma:studio --workspace @unveil/web",
+    "purge": "npm run purge --workspace @unveil/web",
+    "dev:web": "npm run dev --workspace @unveil/web",
+    "dev:mobile": "npm run start --workspace @unveil/mobile"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

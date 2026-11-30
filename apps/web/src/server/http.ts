@@ -2,12 +2,26 @@ import { randomUUID } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { ERROR_MESSAGES, apiError, type ApiErrorCode } from '@unveil/shared';
+import { ERROR_MESSAGES, RETENTION_MONTHS, SECURITY_LOG_RETENTION_DAYS, apiError, type ApiErrorCode } from '@unveil/shared';
 import { deviceTypeFromUserAgent, shortenIp } from './ip';
 import { prisma } from './prisma';
 
 const MAX_BODY_CHARS = 4096;
-const SECURITY_LOG_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+
+const addCalendarMonths = (date: Date, months: number): Date => {
+  const out = new Date(date.getTime());
+  const day = out.getUTCDate();
+  out.setUTCDate(1);
+  out.setUTCMonth(out.getUTCMonth() + months);
+  const lastDay = new Date(Date.UTC(out.getUTCFullYear(), out.getUTCMonth() + 1, 0)).getUTCDate();
+  out.setUTCDate(Math.min(day, lastDay));
+  return out;
+};
+
+export const retentionCutoff = (now = new Date(), months = RETENTION_MONTHS): Date => addCalendarMonths(now, -months);
+export const addRetentionMonths = (now = new Date(), months = RETENTION_MONTHS): Date => addCalendarMonths(now, months);
+export const addRetentionDays = (now = new Date(), days: number): Date => new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+export const retentionDaysCutoff = (now = new Date(), days: number): Date => new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
 const securityHeaders: Record<string, string> = {
   'Cache-Control': 'no-store',
@@ -77,7 +91,7 @@ const logSecurity = async (input: {
         status: input.status,
         deviceType: input.deviceType,
         createdAt,
-        expiresAt: new Date(createdAt.getTime() + SECURITY_LOG_RETENTION_MS),
+        expiresAt: addRetentionDays(createdAt, SECURITY_LOG_RETENTION_DAYS),
       },
     });
   } catch {

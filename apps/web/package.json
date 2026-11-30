@@ -3,19 +3,23 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -H 0.0.0.0 -p 3000",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "purge": "node --experimental-strip-types --conditions=react-server src/server/purge-script.ts",
     "prisma:generate": "prisma generate",
-    "prisma:migrate:dev": "prisma migrate dev"
+    "prisma:migrate:dev": "prisma migrate dev",
+    "prisma:studio": "prisma studio"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
+    "@types/nodemailer": "^8.0.2",
     "@unveil/shared": "*",
     "argon2": "0.45.2",
     "next": "16.4.6",
+    "nodemailer": "^10.6.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "zod": "^4.6.7"

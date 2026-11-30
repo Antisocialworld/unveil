@@ -2,6 +2,7 @@ import { ApiFailure, fail } from './http';
 import { prisma } from './prisma';
 
 export const RATE_LIMIT_WINDOW_MS = 15 * 60_000;
+export const RATE_LIMIT_RETENTION_MS = RATE_LIMIT_WINDOW_MS;
 
 export const MAX_ATTEMPTS = {
   signupIp: 10,
@@ -10,6 +11,9 @@ export const MAX_ATTEMPTS = {
   resetIp: 5,
   resetAccount: 5,
   loginFailures: 5,
+  historyIp: 60,
+  deleteIp: 5,
+  checkIp: 20,
 } as const;
 
 export type RateLimitEntry = { key: string; windowStart: Date };
@@ -54,6 +58,9 @@ export const rateLimitKeys = {
   resetIp: (ip: string) => `reset:ip:${ip}`,
   resetAccount: (email: string) => `reset:account:${email}`,
   loginFailures: (email: string) => `login:account:${email}`,
+  historyIp: (ip: string) => `history:ip:${ip}`,
+  deleteIp: (ip: string) => `delete:ip:${ip}`,
+  checkIp: (ip: string) => `check:ip:${ip}`,
 } as const;
 
 const guarded = async <T>(action: () => Promise<T>): Promise<T> => {

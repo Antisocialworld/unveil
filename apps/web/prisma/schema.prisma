@@ -20,6 +20,8 @@ model User {
   updatedAt     DateTime         @updatedAt
   sessions      Session[]
   passwordResets PasswordReset[]
+  checkRecords  CheckRecord[]
+  packData      PackData[]
 }
 
 model Session {
@@ -48,6 +50,58 @@ model PasswordReset {
   usedAt    DateTime?
 
   @@index([userId])
+}
+
+model CheckRecord {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    String
+  number      String?
+  barcode     String?
+  productName String?
+  label       String
+  sourceName  String?
+  sourceId    String?
+  asOf        DateTime?
+  checkedAt   DateTime @default(now())
+
+  @@index([userId, checkedAt(sort: Desc)])
+}
+
+model PackData {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barcode   String?
+  number    String?
+  name      String?
+  maker     String?
+  form      String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt])
+}
+
+model CheckCache {
+  key       String   @id
+  sourceId  String
+  value     Json
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([sourceId])
+  @@index([expiresAt])
+}
+
+model DeletedAccount {
+  id           String   @id @default(uuid())
+  formerUserId String
+  deletedAt    DateTime @default(now())
+  purgeAfter   DateTime
+
+  @@index([purgeAfter])
 }
 
 model SecurityLog {

@@ -1,6 +1,6 @@
-import { getMailMode } from './config';
-
-const mailMode = getMailMode();
+import nodemailer from 'nodemailer';
+import { CONFIRMATION_CODE_LIFETIME_MINUTES, COPY, formatCopy } from '@unveil/shared';
+import { getMailMode, getSmtpConfig } from './config';
 
 export type ResetMail = {
   email: string;
@@ -10,6 +10,7 @@ export type ResetMail = {
 
 export interface Mailer {
   sendPasswordResetCode(mail: ResetMail): Promise<void>;
+  sendSignupCode?(mail: ResetMail): Promise<void>;
 }
 
 export const noopMailer: Mailer = {
@@ -21,8 +22,40 @@ export const noopMailer: Mailer = {
 const devMailer: Mailer = {
   async sendPasswordResetCode({ code }) {
     if (code === undefined) return;
-    console.log(`Password reset code (development only): ${code}`);
+    console.log(`Confirmation code (development only): ${code}`);
   },
 };
 
-export const getMailer = (): Mailer => (mailMode === 'dev' ? devMailer : noopMailer);
+let cachedMailer: Mailer | undefined;
+
+const smtpMailer = (): Mailer => {
+  const config = getSmtpConfig();
+  const transport = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.port === 465,
+    requireTLS: config.port !== 465,
+    auth: { user: config.user, pass: config.pass },
+  });
+  return {
+    async sendPasswordResetCode({ email, code }) {
+      if (code === undefined) return;
+      await transport.sendMail({
+        from: config.from,
+        to: email,
+        subject: COPY.confirmationCodeSubject,
+        text: formatCopy(COPY.confirmationCodeBody, {
+          code,
+          minutes: String(CONFIRMATION_CODE_LIFETIME_MINUTES),
+        }),
+      });
+    },
+  };
+};
+
+export const getMailer = (): Mailer => {
+  if (cachedMailer) return cachedMailer;
+  const mode = getMailMode();
+  cachedMailer = mode === 'dev' ? devMailer : mode === 'smtp' ? smtpMailer() : noopMailer;
+  return cachedMailer;
+};

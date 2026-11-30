@@ -9,6 +9,8 @@ export const ERROR_CODES = [
   'AGE_NOT_MET',
   'UNAUTHORIZED',
   'RESET_FAILED',
+  'HISTORY_FAILED',
+  'DELETE_FAILED',
 ] as const;
 
 export type ApiErrorCode = (typeof ERROR_CODES)[number];
@@ -22,6 +24,8 @@ export const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   AGE_NOT_MET: 'You cannot create an account with these details.',
   UNAUTHORIZED: 'Log in to continue.',
   RESET_FAILED: 'The code did not match or has expired. Try again.',
+  HISTORY_FAILED: 'Could not update recent checks. Try again.',
+  DELETE_FAILED: 'Could not delete the account. Try again.',
 };
 
 export const RESET_SENT_MESSAGE = COPY.codeSent;

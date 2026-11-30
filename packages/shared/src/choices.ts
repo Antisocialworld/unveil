@@ -8,7 +8,7 @@ export const MARKETS = [
 ] as const;
 export type MarketId = 'NG';
 
-export const CATEGORY_IDS = ['food', 'skincare', 'drugs', 'drinks', 'electronics'] as const;
+export const CATEGORY_IDS = ['food', 'skincare', 'drugs', 'drinks', 'electronics', 'pesticides', 'veterinary'] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 
 export const CATEGORIES: readonly { id: CategoryId; label: string }[] = [
@@ -17,4 +17,6 @@ export const CATEGORIES: readonly { id: CategoryId; label: string }[] = [
   { id: 'drugs', label: 'Drugs' },
   { id: 'drinks', label: 'Drinks' },
   { id: 'electronics', label: 'Electronics' },
+  { id: 'pesticides', label: 'Pesticides' },
+  { id: 'veterinary', label: 'Veterinary' },
 ];
