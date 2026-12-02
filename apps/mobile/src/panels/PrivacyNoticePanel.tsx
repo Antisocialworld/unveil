@@ -49,11 +49,10 @@ export const PrivacyNoticePanel = ({ onClose }: Props) => {
           </AppText>
         ) : null}
         <AppText role="bodyMedium">{COPY.privacyPurpose}</AppText>
-        <AppText role="bodyMedium">{COPY.privacyRecipients}</AppText>
-        <AppText role="bodyMedium">{COPY.privacyStorage}</AppText>
         <AppText role="bodyMedium">{COPY.privacyHistoryRetention}</AppText>
+        <AppText role="bodyMedium">{COPY.privacyStorage}</AppText>
+        <AppText role="bodyMedium">{COPY.privacyRecipients}</AppText>
         <AppText role="bodyMedium">{COPY.privacyDataRights}</AppText>
-        <AppText role="bodyMedium">{COPY.privacyDeleteAccount}</AppText>
         <AppText role="bodyMedium">{COPY.privacyNdpcComplaint}</AppText>
       </ScrollView>
     </Layer>
