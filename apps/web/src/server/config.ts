@@ -29,6 +29,11 @@ export const getMailMode = (): MailMode => {
 
 let cachedSmtpConfig: SmtpConfig | undefined;
 
+export const hasSmtpConfigured = (): boolean =>
+  ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'].every(
+    (name) => (process.env[name] ?? '').trim() !== '',
+  );
+
 export const getSmtpConfig = (): SmtpConfig => {
   if (cachedSmtpConfig) return cachedSmtpConfig;
   const host = readRequired('SMTP_HOST');

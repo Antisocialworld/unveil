@@ -49,5 +49,6 @@ describe('purgeExpired', () => {
 
     expect(result).toEqual({ checkRecords: 2, deletedAccounts: 1, securityLogs: 3, rateLimits: 4, checkCache: 6, packData: 5 });
     expect(calls.map((call) => call.model)).toEqual(['checkRecord', 'deletedAccount', 'securityLog', 'rateLimit', 'checkCache', 'packData']);
+    expect(calls[0]?.args).toEqual({ where: { checkedAt: { lt: new Date('2027-09-01T00:00:00.000Z') } } });
   });
 });

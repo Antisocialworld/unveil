@@ -15,8 +15,12 @@ type Props = {
   error?: string;
   keyboardType?: TextInputProps['keyboardType'];
   autoCapitalize?: TextInputProps['autoCapitalize'];
+  autoComplete?: TextInputProps['autoComplete'];
   textContentType?: TextInputProps['textContentType'];
+  passwordRules?: string;
+  secureTextEntry?: boolean;
   maxLength?: number;
+  onFocus?: () => void;
 };
 
 export const TextField = ({
@@ -28,9 +32,14 @@ export const TextField = ({
   error,
   keyboardType,
   autoCapitalize,
+  autoComplete,
   textContentType,
+  passwordRules,
+  secureTextEntry,
   maxLength,
+  onFocus,
 }: Props) => {
+  const hidden = secureTextEntry ?? secure;
   const theme = useTheme();
   const fontsReady = useFontsReady();
   const [revealed, setRevealed] = useState(false);
@@ -55,15 +64,20 @@ export const TextField = ({
           accessibilityLabel={label}
           accessibilityHint={hint}
           autoCapitalize={autoCapitalize ?? 'none'}
+          autoComplete={autoComplete}
           autoCorrect={false}
           spellCheck={false}
           keyboardType={keyboardType}
           maxLength={maxLength}
           maxFontSizeMultiplier={theme.typography.bodyLarge.maxFontSizeMultiplier}
-          secureTextEntry={secure && !revealed}
+          passwordRules={passwordRules}
+          secureTextEntry={hidden && !revealed}
           textContentType={textContentType}
           value={value}
           onChangeText={onChangeText}
+          onFocus={onFocus}
+          placeholderTextColor={theme.colors.onSurfaceVariant}
+          selectionColor={theme.semantic.accentOnSurface}
           style={{
             flex: 1,
             minHeight: theme.minTouchTarget,
@@ -72,7 +86,7 @@ export const TextField = ({
             fontSize: theme.typography.bodyLarge.fontSize,
           }}
         />
-        {secure ? (
+        {hidden ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={revealed ? COPY.hidePassword : COPY.showPassword}

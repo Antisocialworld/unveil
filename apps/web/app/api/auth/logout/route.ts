@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export const POST = apiRoute('/api/auth/logout', messageResponse, async (context) => {
   await parseJsonBody(context.request, logoutBody);
-  const { sessionId } = await requireSession(context.request);
+  const { sessionId } = await requireSession(context.request, { skipTouch: true });
   await revokeSession(sessionId);
   return ok({ message: COPY.signedOut });
 });

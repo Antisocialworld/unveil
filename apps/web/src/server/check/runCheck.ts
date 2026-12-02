@@ -18,10 +18,9 @@ const writePackData = async (
   requestId: string,
   prismaClient = defaultPrisma,
 ): Promise<void> => {
-  const db = prismaClient as any;
-  if (!db.packData?.create) return;
+  if (!prismaClient.packData?.create) return;
   try {
-    await db.packData.create({
+    await prismaClient.packData.create({
       data: {
         userId,
         barcode: input.barcode,

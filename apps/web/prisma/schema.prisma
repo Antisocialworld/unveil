@@ -9,12 +9,14 @@ datasource db {
 
 model User {
   id            String           @id @default(uuid())
-  email         String           @unique
-  passwordHash  String
-  ageGatePassed Boolean
-  avatarId      String?
+  email            String           @unique
+  passwordHash     String
+  ageGatePassed    Boolean
+  emailConfirmedAt DateTime?
+  avatarId         String?
   market        String?
   categories    String[]
+  saveHistory   Boolean          @default(true)
   onboardedAt   DateTime?
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
@@ -43,6 +45,7 @@ model PasswordReset {
   id        String    @id @default(uuid())
   userId    String
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   String    @default("password_reset")
   codeHash  String
   attempts  Int       @default(0)
   createdAt DateTime  @default(now())
@@ -50,6 +53,7 @@ model PasswordReset {
   usedAt    DateTime?
 
   @@index([userId])
+  @@index([userId, purpose])
 }
 
 model CheckRecord {

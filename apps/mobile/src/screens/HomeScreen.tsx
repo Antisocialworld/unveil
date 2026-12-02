@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CATEGORIES, COPY, TAGLINE, type AvatarId, type CategoryId } from '@unveil/shared';
 import type { CheckRecord } from '../check/types';
@@ -6,6 +7,7 @@ import { AppText } from '../components/AppText';
 import { AvatarIcon } from '../components/AvatarIcon';
 import { Button } from '../components/Button';
 import { ResultLabel } from '../components/ResultLabel';
+import { TextLink } from '../components/TextLink';
 import { Wordmark } from '../components/Wordmark';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -13,29 +15,40 @@ type Props = {
   avatarId: AvatarId;
   selectedCategory: CategoryId;
   recent: CheckRecord[];
+  historyError: string;
+  historyBusy: boolean;
   onSelectCategory: (id: CategoryId) => void;
   onOpenProfile: () => void;
   onScan: () => void;
   onOpenResult: (record: CheckRecord) => void;
+  onClearHistory: () => Promise<boolean>;
 };
 
 const recentTime = (value: string): string =>
   new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
+const recentTitle = (record: CheckRecord): string =>
+  record.number?.trim() || record.productName?.trim() || record.barcode?.trim() || COPY.notAvailable;
+
 export const HomeScreen = ({
   avatarId,
   selectedCategory,
   recent,
+  historyError,
+  historyBusy,
   onSelectCategory,
   onOpenProfile,
   onScan,
   onOpenResult,
+  onClearHistory,
 }: Props) => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const [confirmClear, setConfirmClear] = useState(false);
 
   return (
     <ScrollView
+      style={{ flex: 1, backgroundColor: theme.colors.surface }}
       contentContainerStyle={{
         flexGrow: 1,
         gap: theme.spacing.xl,
@@ -45,12 +58,15 @@ export const HomeScreen = ({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.base }}>
-        <Wordmark />
+        <View style={{ flex: 1, flexShrink: 1 }}>
+          <Wordmark />
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={COPY.openProfile}
           onPress={onOpenProfile}
           style={{
+            flexShrink: 0,
             minHeight: theme.minTouchTarget,
             minWidth: theme.minTouchTarget,
             alignItems: 'center',
@@ -99,7 +115,7 @@ export const HomeScreen = ({
                   backgroundColor: selected ? theme.colors.secondaryContainer : theme.colors.surfaceContainerLowest,
                 }}
               >
-                <AppText role="labelLarge" style={{ color: theme.colors.onSurface }}>
+                <AppText role="labelLarge" style={{ color: selected ? theme.colors.onSecondaryContainer : theme.colors.onSurface }}>
                   {entry.label}
                 </AppText>
               </Pressable>
@@ -109,9 +125,19 @@ export const HomeScreen = ({
       </View>
 
       <View style={{ gap: theme.spacing.sm }}>
-        <AppText role="titleSmall" accessibilityRole="header">
-          {COPY.recentChecks}
-        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm }}>
+          <View style={{ flex: 1, flexShrink: 1 }}>
+            <AppText role="titleSmall" accessibilityRole="header">
+              {COPY.recentChecks}
+            </AppText>
+          </View>
+          {recent.length > 0 ? (
+            <View style={{ flexShrink: 0 }}>
+              <TextLink label={COPY.clearHistory} onPress={() => setConfirmClear(true)} />
+            </View>
+          ) : null}
+        </View>
+        {historyError ? <AppText role="bodySmall">{historyError}</AppText> : null}
         {recent.length === 0 ? (
           <View style={{ gap: theme.spacing.xs }}>
             <AppText role="bodyMedium">{COPY.noChecks}</AppText>
@@ -121,9 +147,9 @@ export const HomeScreen = ({
           <View style={{ gap: theme.spacing.sm }}>
             {recent.map((record) => (
               <Pressable
-                key={`${record.checkedAt}-${record.number ?? ''}`}
+                key={`${record.checkedOn}-${record.sourceId}-${record.number ?? record.barcode ?? ''}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${record.productName ?? COPY.notAvailable}. ${record.label}. ${recentTime(record.checkedAt)}`}
+                accessibilityLabel={`${recentTitle(record)}. ${record.label}. ${recentTime(record.checkedOn)}`}
                 onPress={() => onOpenResult(record)}
                 style={{
                   minHeight: theme.minTouchTarget,
@@ -138,15 +164,59 @@ export const HomeScreen = ({
                 }}
               >
                 <AppText role="bodyLarge" style={{ color: theme.colors.onSurface }}>
-                  {record.productName ?? COPY.notAvailable}
+                  {recentTitle(record)}
                 </AppText>
                 <ResultLabel label={record.label} />
-                <AppText role="bodySmall">{recentTime(record.checkedAt)}</AppText>
+                <AppText role="bodySmall">{recentTime(record.checkedOn)}</AppText>
               </Pressable>
             ))}
           </View>
         )}
       </View>
+
+      <Modal
+        visible={confirmClear}
+        transparent
+        onRequestClose={() => setConfirmClear(false)}
+      >
+        <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: theme.screenMargin.default }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={COPY.close}
+            onPress={() => setConfirmClear(false)}
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: theme.semantic.scrim, opacity: theme.scrimOpacity },
+            ]}
+          />
+          <View
+            accessibilityViewIsModal
+            style={{
+              gap: theme.spacing.base,
+              padding: theme.spacing.base,
+              borderRadius: theme.radius.large,
+              backgroundColor: theme.colors.surfaceContainerLow,
+              ...theme.elevation.level3,
+              shadowColor: theme.colors.shadow,
+            }}
+          >
+            <AppText role="titleSmall" accessibilityRole="header">
+              {COPY.clearHistoryConfirm}
+            </AppText>
+            <Button
+              label={COPY.clear}
+              disabled={historyBusy}
+              onPress={() => {
+                void (async () => {
+                  const cleared = await onClearHistory();
+                  if (cleared) setConfirmClear(false);
+                })();
+              }}
+            />
+            <TextLink label={COPY.cancel} onPress={() => setConfirmClear(false)} />
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
 import { ERROR_MESSAGES, RETENTION_MONTHS, SECURITY_LOG_RETENTION_DAYS, apiError, type ApiErrorCode } from '@unveil/shared';
 import { deviceTypeFromUserAgent, shortenIp } from './ip';
 import { prisma } from './prisma';
+import { formatApiErrorLog } from './signup-log';
 
 const MAX_BODY_CHARS = 4096;
 
@@ -112,6 +113,7 @@ export const apiRoute = <S extends z.ZodTypeAny>(
       deviceType: deviceTypeFromUserAgent(request.headers.get('user-agent')),
     };
     const headers = { ...securityHeaders, 'X-Request-Id': context.requestId };
+    const startedAt = Date.now();
     let status = 200;
 
     try {
@@ -121,8 +123,10 @@ export const apiRoute = <S extends z.ZodTypeAny>(
       status = result.status;
       return NextResponse.json(parsed.data, { status, headers });
     } catch (error) {
-      const code = error instanceof ApiFailure ? error.code : 'GENERIC';
-      status = error instanceof ApiFailure ? error.status : 500;
+      const isZod = error instanceof ZodError;
+      const code: ApiErrorCode = error instanceof ApiFailure ? error.code : isZod ? 'INVALID_INPUT' : 'GENERIC';
+      status = error instanceof ApiFailure ? error.status : isZod ? 400 : 500;
+      console.error('api_error', formatApiErrorLog(route, request.method, status, error, Date.now() - startedAt));
       return NextResponse.json(apiError(code), { status, headers });
     } finally {
       await logSecurity({

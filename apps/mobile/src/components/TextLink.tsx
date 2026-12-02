@@ -6,13 +6,14 @@ type Props = {
   label: string;
   onPress: () => void;
   accessibilityHint?: string;
+  accessibilityRole?: 'link' | 'button';
 };
 
-export const TextLink = ({ label, onPress, accessibilityHint }: Props) => {
+export const TextLink = ({ label, onPress, accessibilityHint, accessibilityRole = 'button' }: Props) => {
   const theme = useTheme();
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       onPress={onPress}

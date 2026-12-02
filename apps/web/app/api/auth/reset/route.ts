@@ -3,7 +3,7 @@ import { apiRoute, fail, ok, parseJsonBody } from '../../../../src/server/http';
 import { dummyArgon2Work, hashSecret } from '../../../../src/server/passwords';
 import { prisma } from '../../../../src/server/prisma';
 import { MAX_ATTEMPTS, clearRateLimit, consumeRateLimit, rateLimitKeys } from '../../../../src/server/rate-limit';
-import { prismaResetAttemptStore, tryResetCode } from '../../../../src/server/reset-attempts';
+import { PASSWORD_RESET_PURPOSE, prismaResetAttemptStore, tryResetCode } from '../../../../src/server/reset-attempts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,7 +31,10 @@ export const POST = apiRoute('/api/auth/reset', messageResponse, async (context)
   const passwordHash = await hashSecret(body.newPassword);
   await prisma.$transaction([
     prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-    prisma.passwordReset.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } }),
+    prisma.passwordReset.updateMany({
+      where: { userId: user.id, purpose: PASSWORD_RESET_PURPOSE, usedAt: null },
+      data: { usedAt: now },
+    }),
     prisma.session.updateMany({ where: { userId: user.id, revokedAt: null }, data: { revokedAt: now } }),
   ]);
   await clearRateLimit(rateLimitKeys.resetAccount(email));

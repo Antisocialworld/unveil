@@ -5,6 +5,7 @@ import { getMailer } from '../../../../src/server/mailer';
 import { dummyArgon2Work, hashSecret } from '../../../../src/server/passwords';
 import { prisma } from '../../../../src/server/prisma';
 import { MAX_ATTEMPTS, consumeRateLimit, rateLimitKeys } from '../../../../src/server/rate-limit';
+import { cancelUnusedResetCodes, createPasswordResetRow } from '../../../../src/server/reset-attempts';
 import { createResetCode } from '../../../../src/server/tokens';
 
 export const runtime = 'nodejs';
@@ -24,14 +25,13 @@ export const POST = apiRoute('/api/auth/forgot', messageResponse, async (context
   let mail: { email: string; requestId: string; code?: string };
   if (user) {
     const now = new Date();
-    await prisma.passwordReset.updateMany({
-      where: { userId: user.id, usedAt: null },
-      data: { usedAt: now },
-    });
+    await cancelUnusedResetCodes(user.id, now);
     const code = createResetCode();
     const codeHash = await hashSecret(code);
-    await prisma.passwordReset.create({
-      data: { userId: user.id, codeHash, expiresAt: new Date(now.getTime() + codeLifetimeMs) },
+    await createPasswordResetRow({
+      userId: user.id,
+      codeHash,
+      expiresAt: new Date(now.getTime() + codeLifetimeMs),
     });
     mail = { email: user.email, code, requestId: context.requestId };
   } else {

@@ -25,6 +25,7 @@ export const ResultLabel = ({ label }: Props) => {
       accessible
       accessibilityLabel={label}
       style={{
+        flexShrink: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: theme.spacing.sm,
@@ -36,10 +37,14 @@ export const ResultLabel = ({ label }: Props) => {
         backgroundColor: look.container,
       }}
     >
-      <Icon name={icons[label]} size="sm" />
-      <AppText role="labelLarge" style={{ color: look.onContainer }}>
-        {label}
-      </AppText>
+      <View style={{ flexShrink: 0 }}>
+        <Icon name={icons[label]} size="sm" />
+      </View>
+      <View style={{ flex: 1, flexShrink: 1 }}>
+        <AppText role="labelLarge" style={{ color: look.onContainer }}>
+          {label}
+        </AppText>
+      </View>
     </View>
   );
 };

@@ -15,8 +15,7 @@ export const GET = apiRoute('/api/history', historyListResponse, async (context)
     fail('RATE_LIMITED', 429);
   }
   const { user } = await requireSession(context.request);
-  const db = prisma as any;
-  const records = await db.checkRecord.findMany({
+  const records = await prisma.checkRecord.findMany({
     where: historyWhereForUser(user.id),
     orderBy: { checkedAt: 'desc' },
     take: HISTORY_MAX_ITEMS,
@@ -29,9 +28,11 @@ export const POST = apiRoute('/api/history', historyItem, async (context) => {
     fail('RATE_LIMITED', 429);
   }
   const { user } = await requireSession(context.request);
+  if (!user.saveHistory) {
+    fail('INVALID_INPUT', 400);
+  }
   const body = await parseJsonBody(context.request, historyCreateBody);
-  const db = prisma as any;
-  const record = await db.$transaction(async (tx: any) => {
+  const record = await prisma.$transaction(async (tx) => {
     const created = await tx.checkRecord.create({
       data: {
         userId: user.id,
@@ -65,6 +66,6 @@ export const DELETE = apiRoute('/api/history', messageResponse, async (context) 
     fail('RATE_LIMITED', 429);
   }
   const { user } = await requireSession(context.request);
-  await (prisma as any).checkRecord.deleteMany({ where: { userId: user.id } });
+  await prisma.checkRecord.deleteMany({ where: { userId: user.id } });
   return ok({ message: COPY.historyCleared });
 });

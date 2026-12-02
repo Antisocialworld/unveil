@@ -1,5 +1,4 @@
-import { COPY } from '@unveil/shared';
-import type { CheckSource, CheckInput, AdapterReply } from './types';
+import type { CheckSource, CheckInput } from './types';
 import { openFoodFactsSource } from './adapters/openFoodFacts';
 import { openFdaSource } from './adapters/openFda';
 import { nafdacFoodSource } from './adapters/nafdacFood';
@@ -34,13 +33,13 @@ export const sourcesForInput = (input: CheckInput): CheckSource[] => {
 
 export const formatAccepted = (source: CheckSource): boolean => {
   if (source.idFormats.length === 0) return false;
-  const candidates = [source.id === 'openfoodfacts' ? undefined : inputNumber(source), source.id === 'openfoodfacts' ? inputBarcode(source) : undefined].filter(Boolean) as string[];
+  const candidates = [source.id === 'openfoodfacts' ? undefined : inputNumber(), source.id === 'openfoodfacts' ? inputBarcode() : undefined].filter(Boolean) as string[];
   if (candidates.length === 0) return false;
   return candidates.some((value) => source.idFormats.some((re) => re.test(value)));
 };
 
-const inputNumber = (_source: CheckSource): string | undefined => undefined;
-const inputBarcode = (_source: CheckSource): string | undefined => undefined;
+const inputNumber = (): string | undefined => undefined;
+const inputBarcode = (): string | undefined => undefined;
 
 export const sourceAcceptsInput = (source: CheckSource, input: CheckInput): boolean => {
   if (source.idFormats.length === 0) return false;

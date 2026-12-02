@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useColorScheme, BackHandler, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { buildTheme, resolveScheme } from '@unveil/shared/design-system';
@@ -9,6 +10,7 @@ import {
   ERROR_MESSAGES,
   type AvatarId,
   type CategoryId,
+  type HistoryItem,
   type MeResponse,
 } from '@unveil/shared';
 import { api } from '../api/client';
@@ -29,13 +31,14 @@ import { ResultLayer } from '../layers/ResultLayer';
 import { ScanLayer } from '../layers/ScanLayer';
 import { SetupLayer } from '../layers/SetupLayer';
 import { AuthPanel, type AuthMode } from '../panels/AuthPanel';
+import { PrivacyNoticePanel } from '../panels/PrivacyNoticePanel';
 import { HomeScreen } from '../screens/HomeScreen';
 import { FontsContext } from '../theme/FontsContext';
 import { ThemeContext } from '../theme/ThemeContext';
 import { useAppFonts } from '../theme/useAppFonts';
 
 type Screen = 'loading' | 'auth' | 'home';
-type LayerName = 'setup' | 'scan' | 'result' | 'profile';
+type LayerName = 'setup' | 'scan' | 'result' | 'profile' | 'privacy';
 
 export const AppShell = () => {
   const fontsReady = useAppFonts();
@@ -50,13 +53,18 @@ export const AppShell = () => {
   const [notice, setNotice] = useState<string | undefined>();
   const [selectedCategory, setSelectedCategory] = useState<CategoryId>('food');
   const [recent, setRecent] = useState<CheckRecord[]>([]);
-  const [result, setResult] = useState<CheckRecord | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyError, setHistoryError] = useState('');
+  const [result, setResult] = useState<CheckRecord[]>([]);
+  const [resultNumber, setResultNumber] = useState<string | undefined>();
   const [setupBusy, setSetupBusy] = useState(false);
   const [setupError, setSetupError] = useState('');
   const [profileBusy, setProfileBusy] = useState(false);
+  const [historySaving, setHistorySaving] = useState(false);
   const [profileError, setProfileError] = useState('');
   const [cameraAsked, setCameraAskedState] = useState(false);
   const setupAttempted = useRef(false);
+  const loggingOutRef = useRef(false);
 
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(theme.colors.surface);
@@ -111,7 +119,7 @@ export const AppShell = () => {
         setNotice(undefined);
         setLayers([]);
         setRecent([]);
-        setResult(null);
+        setResult([]);
         setScreen('home');
       } catch {
         await clearSession();
@@ -123,20 +131,34 @@ export const AppShell = () => {
   }, []);
 
   const logout = useCallback(() => {
-    void (async () => {
-      if (session?.token) await api.logout(session.token).catch(() => undefined);
-      await clearSession();
-      setupAttempted.current = false;
-      setSession(null);
-      setMe(null);
-      setLayers([]);
-      setRecent([]);
-      setResult(null);
-      setAuthMode('login');
-      setNotice(undefined);
-      setEmail('');
-      setScreen('auth');
-    })();
+    if (loggingOutRef.current) return;
+    loggingOutRef.current = true;
+    const token = session?.token;
+    setupAttempted.current = false;
+    setSession(null);
+    setMe(null);
+    setLayers([]);
+    setRecent([]);
+    setResult([]);
+    setAuthMode('login');
+    setNotice(undefined);
+    setEmail('');
+    setScreen('auth');
+    void clearSession().catch(() => undefined);
+    if (token) {
+      void (async () => {
+        try {
+          await api.logout(token);
+        } catch {
+          await new Promise<void>((resolve) => setTimeout(resolve, 3000));
+          await api.logout(token).catch(() => undefined);
+        } finally {
+          loggingOutRef.current = false;
+        }
+      })();
+    } else {
+      loggingOutRef.current = false;
+    }
   }, [session?.token]);
 
   const changeMode = useCallback((mode: AuthMode) => {
@@ -199,20 +221,47 @@ export const AppShell = () => {
   }, []);
 
   const runCheck = useCallback(
-    (number: string, barcode?: string) => {
+    (input: { number: string; barcode?: string; batch?: string; name?: string; maker?: string; form?: string }) => {
       void (async () => {
-        let record: CheckRecord;
+        let records: CheckRecord[];
         try {
-          record = await getCheckRepository().check({ category: selectedCategory, number, barcode });
+          records = await getCheckRepository().check({
+            category: selectedCategory,
+            market: me?.market ?? 'NG',
+            number: input.number,
+            barcode: input.barcode,
+            name: input.name,
+            maker: input.maker,
+            form: input.form,
+          });
         } catch {
-          record = unavailableRecord();
+          records = [unavailableRecord(COPY.checkReasonOffline)];
         }
-        setRecent((current) => [record, ...current]);
-        setResult(record);
+        records = records.map((record) => ({ ...record, batch: input.batch?.trim() || undefined, category: selectedCategory }));
+        const first = records[0];
+        const shouldSaveHistory = me?.saveHistory !== false;
+        if (first && shouldSaveHistory) setRecent((current) => [first, ...current]);
+        setResult(records);
+        setResultNumber(input.number?.trim() || undefined);
         setLayers((current) => [...current.filter((layer) => layer !== 'scan' && layer !== 'result'), 'result']);
+        if (session?.token && first && shouldSaveHistory) {
+          void api
+            .saveHistory(session.token, {
+              category: selectedCategory,
+              number: first.number,
+              barcode: first.barcode,
+              productName: first.productName,
+              label: first.label,
+              sourceName: first.sourceName === COPY.sourceNotNamed ? undefined : first.sourceName,
+              sourceId: first.sourceId,
+              asOf: first.asOf,
+              checkedAt: first.checkedOn,
+            })
+            .catch(() => undefined);
+        }
       })();
     },
-    [selectedCategory],
+    [me?.market, me?.saveHistory, selectedCategory, session?.token],
   );
 
   useEffect(() => {
@@ -226,6 +275,110 @@ export const AppShell = () => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', handler);
     return () => subscription.remove();
   }, [layers, skipSetup, closeTopLayer]);
+
+  const historyToRecord = useCallback((item: HistoryItem): CheckRecord => ({
+    sourceId: item.sourceId ?? 'history',
+    label: item.label,
+    category: item.category,
+    ...(item.productName ? { productName: item.productName } : {}),
+    ...(item.number ? { number: item.number } : {}),
+    ...(item.barcode ? { barcode: item.barcode } : {}),
+    sourceName: item.sourceName ?? COPY.sourceNotNamed,
+    checkedOn: item.checkedAt,
+    ...(item.asOf ? { asOf: item.asOf } : {}),
+    sourceUrl: '',
+  }), []);
+
+  useEffect(() => {
+    if (!session?.token || screen !== 'home') return;
+    let active = true;
+    void (async () => {
+      try {
+        const response = await api.getHistory(session.token);
+        if (!active) return;
+        setRecent(response.items.map(historyToRecord));
+        setHistoryError('');
+      } catch (caught) {
+        if (active) setHistoryError(errorMessage(caught));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [historyToRecord, screen, session?.token]);
+
+  const clearHistory = useCallback(async (): Promise<boolean> => {
+    if (!session?.token || historyBusy) return false;
+    setHistoryBusy(true);
+    setHistoryError('');
+    try {
+      await api.clearHistory(session.token);
+      setRecent([]);
+      return true;
+    } catch (caught) {
+      setHistoryError(errorMessage(caught));
+      return false;
+    } finally {
+      setHistoryBusy(false);
+    }
+  }, [historyBusy, session?.token]);
+
+  const deleteAccount = useCallback(async (password: string): Promise<boolean> => {
+    if (!session?.token || profileBusy) return false;
+    setProfileBusy(true);
+    setProfileError('');
+    try {
+      await api.deleteAccount(session.token, { password });
+      await clearSession();
+      setupAttempted.current = false;
+      setSession(null);
+      setMe(null);
+      setLayers([]);
+      setRecent([]);
+      setResult([]);
+      setAuthMode('login');
+      setNotice(undefined);
+      setEmail('');
+      setScreen('auth');
+      return true;
+    } catch (caught) {
+      setProfileError(errorMessage(caught));
+      return false;
+    } finally {
+      setProfileBusy(false);
+    }
+  }, [profileBusy, session?.token]);
+
+  const copyMyData = useCallback(async (): Promise<boolean> => {
+    if (!session?.token) return false;
+    try {
+      const exported = await api.exportMyData(session.token);
+      await Clipboard.setStringAsync(JSON.stringify(exported, null, 2));
+      return true;
+    } catch {
+      return false;
+    }
+  }, [session?.token]);
+
+  const toggleSaveHistory = useCallback(
+    async (value: boolean): Promise<void> => {
+      if (!session?.token || !me || historySaving) return;
+      const previous = me.saveHistory;
+      setHistorySaving(true);
+      setProfileError('');
+      setMe({ ...me, saveHistory: value });
+      try {
+        const updated = await api.setHistoryPreference(session.token, { saveHistory: value });
+        setMe((current) => (current ? { ...current, saveHistory: updated.saveHistory } : current));
+      } catch {
+        setMe((current) => (current ? { ...current, saveHistory: previous } : current));
+        setProfileError(COPY.saveHistoryFailed);
+      } finally {
+        setHistorySaving(false);
+      }
+    },
+    [historySaving, me, session?.token],
+  );
 
   const view = () => {
     if (screen === 'loading') {
@@ -243,6 +396,11 @@ export const AppShell = () => {
           notice={notice}
           onChangeMode={changeMode}
           onAuthenticated={authenticate}
+          onNeedsConfirmation={(value) => {
+            setEmail(value);
+            setNotice(COPY.confirmEmailHint);
+            setAuthMode('confirm');
+          }}
           onForgot={(value) => {
             setEmail(value);
             setNotice(COPY.codeSent);
@@ -252,6 +410,7 @@ export const AppShell = () => {
             setNotice(COPY.passwordChanged);
             setAuthMode('login');
           }}
+          onOpenPrivacy={() => openLayer('privacy')}
         />
       );
     }
@@ -261,13 +420,17 @@ export const AppShell = () => {
           avatarId={me.avatarId ?? 'a1'}
           selectedCategory={selectedCategory}
           recent={recent}
+          historyError={historyError}
+          historyBusy={historyBusy}
           onSelectCategory={setSelectedCategory}
           onOpenProfile={() => openLayer('profile')}
           onScan={() => openLayer('scan')}
           onOpenResult={(record) => {
-            setResult(record);
+            setResult([record]);
+            setResultNumber(record.number?.trim());
             openLayer('result');
           }}
+          onClearHistory={clearHistory}
         />
       );
     }
@@ -303,18 +466,24 @@ export const AppShell = () => {
             onCheck={runCheck}
           />
         ) : null}
-        {layers.includes('result') && result ? <ResultLayer record={result} onClose={closeTopLayer} /> : null}
+        {layers.includes('result') && result.length > 0 ? <ResultLayer records={result} typedNumber={resultNumber} onClose={closeTopLayer} /> : null}
         {layers.includes('profile') && session && me ? (
           <ProfileLayer
             email={session.email}
             me={me}
             busy={profileBusy}
+            historySaving={historySaving}
             error={profileError}
             onClose={closeTopLayer}
             onAvatar={(avatarId) => void saveAvatar(avatarId)}
             onLogout={logout}
+            onDeleteAccount={deleteAccount}
+            onOpenPrivacy={() => openLayer('privacy')}
+            onCopyMyData={copyMyData}
+            onToggleSaveHistory={toggleSaveHistory}
           />
         ) : null}
+        {layers.includes('privacy') ? <PrivacyNoticePanel onClose={closeTopLayer} /> : null}
       </ThemeContext.Provider>
     </FontsContext.Provider>
   );

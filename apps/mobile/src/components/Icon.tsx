@@ -24,10 +24,9 @@ const checkPath = 'm5 12 5 5L19 7';
 export const Icon = ({ name, size = 'md' }: Props) => {
   const theme = useTheme();
   const line = theme.semantic.accentOnSurface;
-  const onFill = theme.colors.onPrimary;
   const shapes: Record<IconName, ReactNode> = {
     back: <Path d="M15 4 7 12l8 8" fill="none" stroke={line} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
-    check: <Path d={checkPath} fill="none" stroke={onFill} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
+    check: <Path d={checkPath} fill="none" stroke={line} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />,
     mail: (
       <>
         <Rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke={line} strokeWidth="2" />

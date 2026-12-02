@@ -10,10 +10,19 @@ export const TAGLINE = 'Scan it. See the record.';
 
 // Owner decision; lawyer to confirm.
 export const RETENTION_MONTHS = 12; // Check history and deleted-account tombstones.
+export const RETENTION_HISTORY_DAYS = 90;
 export const SECURITY_LOG_RETENTION_DAYS = 90;
 export const PACK_DATA_RETENTION_DAYS = 30;
 
-export const CONFIRMATION_CODE_LIFETIME_MINUTES = 15;
+export const CONFIRMATION_CODE_LIFETIME_MINUTES = 10;
+export const SIGNUP_CODE_LENGTH = 6;
+export const SIGNUP_CODE_LIFETIME_MINUTES = 10;
+export const SIGNUP_CODE_MAX_ATTEMPTS = 5;
+export const SIGNUP_RESEND_WAIT_SECONDS = 60;
+export const SIGNUP_CODE_HOURLY_CAP = 5;
+
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
 
 // Owner must amend PRD A4 first.
 export const NAME_HINT_ENABLED = false;

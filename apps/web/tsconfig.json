@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "allowJs": true,
     "jsx": "preserve",
     "types": ["node"],
     "plugins": [{ "name": "next" }]

@@ -1,5 +1,8 @@
+import { after } from 'next/server';
 import { loginBody, loginResponse } from '@unveil/shared';
+import { createAndStoreConfirmationCode, prismaEmailConfirmStore } from '../../../../src/server/email-confirmation';
 import { apiRoute, fail, ok, parseJsonBody } from '../../../../src/server/http';
+import { getMailer } from '../../../../src/server/mailer';
 import { verifyAgainstComparisonHash, verifySecret } from '../../../../src/server/passwords';
 import { prisma } from '../../../../src/server/prisma';
 import {
@@ -20,18 +23,39 @@ export const POST = apiRoute('/api/auth/login', loginResponse, async (context) =
   }
   const body = await parseJsonBody(context.request, loginBody);
   const email = body.email.toLowerCase();
-  if ((await readRateLimit(rateLimitKeys.loginFailures(email))) >= MAX_ATTEMPTS.loginFailures) {
+  const [failures, user] = await Promise.all([
+    readRateLimit(rateLimitKeys.loginFailures(email)),
+    prisma.user.findUnique({ where: { email } }),
+  ]);
+  if (failures >= MAX_ATTEMPTS.loginFailures) {
     fail('CREDENTIALS', 401);
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
   const matched = user ? await verifySecret(user.passwordHash, body.password) : await verifyAgainstComparisonHash(body.password);
   if (!user || !matched) {
     await consumeRateLimit(rateLimitKeys.loginFailures(email), MAX_ATTEMPTS.loginFailures);
     fail('CREDENTIALS', 401);
   }
 
-  await clearRateLimit(rateLimitKeys.loginFailures(email));
-  const token = await createSession(user.id, context.deviceType);
+  const confirmedAt = user.emailConfirmedAt;
+  if (!confirmedAt) {
+    await clearRateLimit(rateLimitKeys.loginFailures(email));
+    const now = new Date();
+    const code = await createAndStoreConfirmationCode(prismaEmailConfirmStore, { userId: user.id, now });
+    const mailer = getMailer();
+    after(async () => {
+      try {
+        await mailer.sendSignupCode({ email: user.email, code, requestId: context.requestId });
+      } catch (error) {
+        console.error('login confirm mail failed', { requestId: context.requestId, error: error instanceof Error ? error.name : 'unknown' });
+      }
+    });
+    return ok({ needsConfirmation: true as const });
+  }
+
+  const [, token] = await Promise.all([
+    clearRateLimit(rateLimitKeys.loginFailures(email)),
+    createSession(user.id, context.deviceType),
+  ]);
   return ok({ token });
 });

@@ -1,26 +1,22 @@
-import { RESULT_LABELS, type CategoryId } from '@unveil/shared';
+import { RESULT_LABELS, type CategoryId, type CheckCard, type MarketId } from '@unveil/shared';
 
 export type CheckLabel = (typeof RESULT_LABELS)[keyof typeof RESULT_LABELS];
 
 export type CheckRequest = {
   category: CategoryId;
+  market?: MarketId;
   barcode?: string;
   number?: string;
+  name?: string;
+  maker?: string;
+  form?: string;
 };
 
-export type CheckRecord = {
-  label: CheckLabel;
-  productName?: string;
-  number?: string;
-  holder?: string;
-  expiry?: string;
-  sourceName: string;
-  checkedAt: string;
-  sourceUrl: string;
-  differingFields?: string[];
-  reason?: string;
+export type CheckRecord = CheckCard & {
+  batch?: string;
+  category?: CategoryId;
 };
 
 export interface CheckRepository {
-  check(input: CheckRequest): Promise<CheckRecord>;
+  check(input: CheckRequest): Promise<CheckRecord[]>;
 }

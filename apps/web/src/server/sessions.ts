@@ -16,7 +16,7 @@ export const createSession = async (userId: string, deviceType: string): Promise
   return token.value;
 };
 
-export const requireSession = async (request: NextRequest) => {
+export const requireSession = async (request: NextRequest, options?: { skipTouch?: boolean }) => {
   const authorization = request.headers.get('authorization') ?? '';
   const match = /^Bearer (.+)$/i.exec(authorization);
   if (!match) fail('UNAUTHORIZED', 401);
@@ -30,9 +30,11 @@ export const requireSession = async (request: NextRequest) => {
   if (!session || session.revokedAt !== null || session.expiresAt.getTime() <= Date.now()) fail('UNAUTHORIZED', 401);
   if (!(await verifySecret(session.tokenHash, token.secret))) fail('UNAUTHORIZED', 401);
 
-  const now = Date.now();
-  const expiresAt = new Date(Math.min(now + slidingMs, session.createdAt.getTime() + absoluteMs));
-  await prisma.session.update({ where: { id: session.id }, data: { lastUsedAt: new Date(now), expiresAt } });
+  if (!options?.skipTouch) {
+    const now = Date.now();
+    const expiresAt = new Date(Math.min(now + slidingMs, session.createdAt.getTime() + absoluteMs));
+    await prisma.session.update({ where: { id: session.id }, data: { lastUsedAt: new Date(now), expiresAt } });
+  }
 
   return { sessionId: session.id, user: session.user };
 };

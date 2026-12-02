@@ -2,6 +2,7 @@ import { verifySecret } from './passwords';
 import { prisma } from './prisma';
 
 export const MAX_RESET_ATTEMPTS = 5;
+export const PASSWORD_RESET_PURPOSE = 'password_reset';
 
 export type ResetCandidate = { id: string; attempts: number; codeHash: string };
 
@@ -12,10 +13,38 @@ export interface ResetAttemptStore {
   markUsed(id: string, at: Date): Promise<void>;
 }
 
+export const cancelUnusedResetCodes = async (userId: string, now: Date): Promise<void> => {
+  await prisma.passwordReset.updateMany({
+    where: { userId, purpose: PASSWORD_RESET_PURPOSE, usedAt: null },
+    data: { usedAt: now },
+  });
+};
+
+export const createPasswordResetRow = async (input: {
+  userId: string;
+  codeHash: string;
+  expiresAt: Date;
+}): Promise<void> => {
+  await prisma.passwordReset.create({
+    data: {
+      userId: input.userId,
+      purpose: PASSWORD_RESET_PURPOSE,
+      codeHash: input.codeHash,
+      expiresAt: input.expiresAt,
+    },
+  });
+};
+
 export const prismaResetAttemptStore: ResetAttemptStore = {
   async findCandidate(userId, now) {
     return prisma.passwordReset.findFirst({
-      where: { userId, usedAt: null, expiresAt: { gt: now }, attempts: { lt: MAX_RESET_ATTEMPTS } },
+      where: {
+        userId,
+        purpose: PASSWORD_RESET_PURPOSE,
+        usedAt: null,
+        expiresAt: { gt: now },
+        attempts: { lt: MAX_RESET_ATTEMPTS },
+      },
       orderBy: { createdAt: 'desc' },
       select: { id: true, attempts: true, codeHash: true },
     });

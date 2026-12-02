@@ -9,6 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "purge": "node --experimental-strip-types --conditions=react-server src/server/purge-script.ts",
+    "snapshot:greenbook": "node ../../scripts/snapshot-greenbook.mjs",
+    "snapshot:food": "node ../../scripts/snapshot-nafdac-food.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:studio": "prisma studio"

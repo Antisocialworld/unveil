@@ -6,4 +6,5 @@ export const toMeResponse = (user: User): MeResponse => ({
   avatarId: user.avatarId as AvatarId | null,
   market: user.market as MarketId | null,
   categories: user.categories as CategoryId[],
+  saveHistory: user.saveHistory,
 });

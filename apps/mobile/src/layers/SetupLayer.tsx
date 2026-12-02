@@ -97,10 +97,16 @@ export const SetupLayer = ({ initialAvatar, initialCategories, busy, error, onSa
                   borderRadius: theme.radius.small,
                 }}
               >
-                {selected ? <Icon name="check" size="sm" /> : null}
-                <AppText role="bodyLarge" style={{ color: theme.colors.onSurface }}>
-                  {entry.label}
-                </AppText>
+                {selected ? (
+                  <View style={{ flexShrink: 0 }}>
+                    <Icon name="check" size="sm" />
+                  </View>
+                ) : null}
+                <View style={{ flex: 1, flexShrink: 1 }}>
+                  <AppText role="bodyLarge" style={{ color: theme.colors.onSurface }}>
+                    {entry.label}
+                  </AppText>
+                </View>
               </Pressable>
             );
           })}
@@ -112,6 +118,7 @@ export const SetupLayer = ({ initialAvatar, initialCategories, busy, error, onSa
           loading={busy}
           disabled={categories.length === 0}
         />
+        {categories.length === 0 ? <AppText role="bodySmall">{COPY.setupFinishHint}</AppText> : null}
         <TextLink label={COPY.skip} accessibilityHint={COPY.setupSkipHint} onPress={onSkip} />
       </ScrollView>
     </Layer>

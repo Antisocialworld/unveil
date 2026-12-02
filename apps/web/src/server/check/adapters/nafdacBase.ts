@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AdapterReply, CheckInput, CheckSource } from '../types';
+import type { AdapterReply, CheckInput } from '../types';
 
 export const linkOnlyReplySchema = z.object({
   kind: z.literal('not_identified'),
@@ -8,11 +8,14 @@ export const linkOnlyReplySchema = z.object({
 
 export const nafdacUserAgent = (): string => process.env.NAFDAC_USER_AGENT ?? '';
 
-export const notImplementedAdapter = async (_input: CheckInput): Promise<AdapterReply> => {
+export const notImplementedAdapter = async (input: CheckInput): Promise<AdapterReply> => {
+  void input;
   throw new Error('NotImplemented');
 };
 
-export const nafdacGuardedQuery = async (_sourceId: string, _input: CheckInput): Promise<AdapterReply> => {
+export const nafdacGuardedQuery = async (sourceId: string, input: CheckInput): Promise<AdapterReply> => {
+  void sourceId;
+  void input;
   // A4 guardrails: public pages only, no login/captcha bypass, one lookup per check,
   // low rate limit, User-Agent from the NAFDAC_USER_AGENT env name, kill switch.
   // No live parser lives here until the owner supplies formats and fixtures.

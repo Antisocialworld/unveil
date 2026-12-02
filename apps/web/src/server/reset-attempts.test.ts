@@ -11,7 +11,9 @@ class FakeResetStore implements ResetAttemptStore {
   used = false;
   readonly candidate: ResetCandidate = { id: 'reset-1', attempts: 0, codeHash: 'stored' };
 
-  async findCandidate(_userId: string, _now: Date): Promise<ResetCandidate | null> {
+  async findCandidate(userId: string, now: Date): Promise<ResetCandidate | null> {
+    void userId;
+    void now;
     if (this.used || this.attempts >= MAX_RESET_ATTEMPTS) return null;
     return { ...this.candidate, attempts: this.attempts };
   }
